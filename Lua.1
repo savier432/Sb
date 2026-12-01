@@ -1,0 +1,155 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LP = Players.LocalPlayer
+local PlayerGui = LP:WaitForChild("PlayerGui")
+local Camera = workspace.CurrentCamera
+
+local Config = { Batch = 5, Delay = 0.3, AutoSell = true, AutoRecover = true, AutoRetry = true, UseTeleport = false, ShowConsole = true }
+
+local AimConfig = {
+    Aimbot = { Enabled = false, FOV = 150, Smooth = 0.25, Part = "Head", TeamCheck = true, WallCheck = false, Predict = 0, Mode = "Hold", Key = Enum.KeyCode.Q, AutoFire = false },
+    Silent = { Enabled = false, FOV = 200, Part = "Head", TeamCheck = true },
+    Auto = { Enabled = false, FOV = 250, Part = "Head", TeamCheck = true, AutoFire = false },
+}
+
+local TPConfig = { Waypoints = {}, Mode = "Instant", Delay = 1, Loop = false, Running = false, Idx = 0 }
+
+local State = { Running = false, TotalMade = 0, TotalSold = 0, FailedRuns = 0, SuccessRuns = 0, StartTime = 0, Status = "Idle", SubStatus = "", Logs = {}, Tabs = {}, CurrentTab = nil, Gui = nil, Overlay = nil, Minimized = false, Dragging = false, AimbotHolding = false, AimbotToggled = false, FOV = nil, FOVStroke = nil, TargetHL = nil }
+
+local Theme = { Bg = Color3.fromRGB(14,14,19), Panel = Color3.fromRGB(23,23,31), Panel2 = Color3.fromRGB(33,33,44), Panel3 = Color3.fromRGB(44,44,58), Accent = Color3.fromRGB(120,90,255), Accent2 = Color3.fromRGB(80,200,255), Green = Color3.fromRGB(60,200,120), Red = Color3.fromRGB(220,70,70), Gold = Color3.fromRGB(255,200,70), Text = Color3.fromRGB(240,240,250), Sub = Color3.fromRGB(140,140,165), Border = Color3.fromRGB(50,50,68) }
+
+local function log(msg, kind)
+    local t = os.date("%H:%M:%S")
+    table.insert(State.Logs, 1, { text = "["..t.."] "..msg, kind = kind or "info" })
+    if #State.Logs > 100 then table.remove(State.Logs) end
+    if Config.ShowConsole then print("[SB] "..msg) end
+end
+
+local function isSafe()
+    local char = LP.Character
+    if not char then return false end
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    return hum and hrp and hum.Health > 0 and hrp.Position.Y > -50
+end
+
+local function teleport(cf)
+    local char = LP.Character
+    if not char then return false end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum then return false end
+    if Config.UseTeleport then hrp.CFrame = cf; task.wait(0.4)
+    else hum:MoveTo(cf.Position); task.wait(0.8) end
+    return true
+end
+
+local function recover()
+    log("Recover: reset karakter", "warn")
+    local char = LP.Character
+    if char then local h = char:FindFirstChildOfClass("Humanoid"); if h then h.Health = 0 end end
+    task.wait(3)
+end
+
+local function firePrompt(p)
+    if not p then return false end
+    return pcall(function() p:InputHoldBegin(); task.wait(p.HoldDuration or 0.1); p:InputHoldEnd() end)
+end
+
+local function getHouse()
+    local houses = workspace:FindFirstChild("Houses")
+    if not houses then return nil end
+    for _, h in ipairs(houses:GetChildren()) do
+        if h.Name:find(LP.Name) or h:GetAttribute("Owner") == LP.Name then return h end
+    end
+end
+
+local function findPot()
+    local h = getHouse()
+    return h and h:FindFirstChild("Cooking Pot", true)
+end
+
+local function farmLoop()
+    local items = {"Gelatin", "Sugar Block Bag", "Water"}
+    local RE = ReplicatedStorage:WaitForChild("RemoteEvents", 10)
+    if not RE then log("RemoteEvents tidak ada!", "error"); State.Running = false; return end
+    while State.Running do
+        if Config.AutoRecover and not isSafe() then recover(); continue end
+        State.Status = "Beli"; State.SubStatus = "x"..Config.Batch
+        teleport(CFrame.new(510, 4, 602))
+        for _ = 1, Config.Batch do
+            for _, item in ipairs(items) do
+                pcall(function() RE.StorePurchase:FireServer(item) end)
+                task.wait(Config.Delay)
+            end
+        end
+        task.wait(2.5)
+        State.Status = "Cari rumah"
+        local pot, tries = nil, 0
+        while not pot and tries < 10 do task.wait(1); pot = findPot(); tries = tries + 1 end
+        if not pot then
+            log("Rumah/Pot tidak ada!", "error")
+            State.FailedRuns = State.FailedRuns + 1
+            if not Config.AutoRetry then State.Running = false; break end
+            task.wait(2); continue
+        end
+        State.Status = "Masak"
+        teleport(pot.CFrame + Vector3.new(0, 3, 0)); task.wait(1)
+        local ok = true
+        for i = 1, Config.Batch do
+            if not State.Running then break end
+            if Config.AutoRecover and not isSafe() then recover(); ok = false; break end
+            State.SubStatus = i.."/"..Config.Batch
+            local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+            if not hum then ok = false; break end
+            local w = LP.Backpack:FindFirstChild("Water")
+            if w then hum:EquipTool(w); task.wait(0.8); firePrompt(pot.Attachment and pot.Attachment.ProximityPrompt); task.wait(2.2) end
+            local s = LP.Backpack:FindFirstChild("Sugar Block Bag")
+            if s then hum:EquipTool(s); task.wait(0.8); firePrompt(pot.Attachment and pot.Attachment.ProximityPrompt); task.wait(2.2); hum:UnequipTools() end
+            firePrompt(pot.Attachment and pot.Attachment.ProximityPrompt); task.wait(2.5)
+            local b = LP.Backpack:FindFirstChild("Empty Bag")
+            if b then hum:EquipTool(b); task.wait(0.8); firePrompt(pot.Attachment and pot.Attachment.ProximityPrompt); task.wait(0.8); hum:UnequipTools() end
+            State.TotalMade = State.TotalMade + 1
+        end
+        if ok and State.Running then State.SuccessRuns = State.SuccessRuns + 1 end
+        if Config.AutoSell and State.Running then
+            State.Status = "Jual"; State.SubStatus = ""
+            teleport(CFrame.new(510, 4, 602)); task.wait(1)
+            local npcs = workspace:FindFirstChild("NPCs")
+            local npc = npcs and npcs:FindFirstChild("Lamont Bell")
+            local prompt = npc and npc:FindFirstChild("UpperTorso") and npc.UpperTorso:FindFirstChild("ProximityPrompt")
+            if prompt then
+                local sold = 0
+                for _, t in ipairs(LP.Backpack:GetChildren()) do
+                    if t:IsA("Tool") and t.Name:find("Marshmallow") then
+                        local h = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+                        if h then h:EquipTool(t); firePrompt(prompt); sold = sold + 1; task.wait(0.3) end
+                    end
+                end
+                State.TotalSold = State.TotalSold + sold
+            end
+        end
+        State.Status = "Idle"; State.SubStatus = ""
+        task.wait(2.5)
+    end
+    State.Status = "Stopped"; State.SubStatus = ""
+    log("Farm dihentikan", "warn")
+end
+
+local function startFarm()
+    if State.Running then log("Sudah jalan", "warn"); return end
+    State.Running = true; State.StartTime = os.time()
+    log("Farm dimulai", "success")
+    task.spawn(farmLoop)
+end
+
+local function stopFarm() State.Running = false; log("Stop farm", "warn") end
+
+local function resetStats()
+    State.TotalMade, State.TotalSold, State.FailedRuns, State.SuccessRuns, State.StartTime = 0, 0, 0, 0, 0
+    log("Stats direset")
+end

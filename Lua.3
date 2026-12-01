@@ -1,0 +1,238 @@
+local function buildMainUI()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SB_AIO_v4"; gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 999
+    gui.IgnoreGuiInset = true; gui.Parent = PlayerGui
+    State.Gui = gui
+
+    local main = Instance.new("Frame")
+    main.Size = UDim2.new(0, 500, 0, 580); main.Position = UDim2.new(0.5, -250, 0.5, -290)
+    main.BackgroundColor3 = Theme.Bg; main.BorderSizePixel = 0; main.Active = true; main.ClipsDescendants = true
+    main.Parent = gui; corner(main, 14); stroke(main, Theme.Border, 1)
+
+    local glow = Instance.new("Frame"); glow.Size = UDim2.new(1, 0, 0, 3); glow.BackgroundColor3 = Theme.Accent; glow.BorderSizePixel = 0; glow.Parent = main; gradient(glow, Theme.Accent, Theme.Accent2, 0)
+
+    local top = Instance.new("Frame"); top.Size = UDim2.new(1, 0, 0, 52); top.Position = UDim2.new(0, 0, 0, 3); top.BackgroundColor3 = Theme.Panel; top.BorderSizePixel = 0; top.Parent = main
+    local title = Instance.new("TextLabel"); title.Size = UDim2.new(1, -140, 0, 22); title.Position = UDim2.new(0, 16, 0, 8); title.BackgroundTransparency = 1; title.Text = "South Bronx"; title.TextColor3 = Theme.Text; title.TextSize = 17; title.Font = Enum.Font.GothamBold; title.TextXAlignment = Enum.TextXAlignment.Left; title.Parent = top
+    local sub = Instance.new("TextLabel"); sub.Size = UDim2.new(0, 250, 0, 16); sub.Position = UDim2.new(0, 16, 0, 30); sub.BackgroundTransparency = 1; sub.Text = "Ultimate  •  v4.0"; sub.TextColor3 = Theme.Sub; sub.TextSize = 11; sub.Font = Enum.Font.GothamMedium; sub.TextXAlignment = Enum.TextXAlignment.Left; sub.Parent = top
+
+    local minBtn = Instance.new("TextButton"); minBtn.Size = UDim2.new(0, 32, 0, 32); minBtn.Position = UDim2.new(1, -76, 0, 10); minBtn.BackgroundColor3 = Theme.Panel2; minBtn.Text = "−"; minBtn.TextColor3 = Theme.Text; minBtn.TextSize = 20; minBtn.Font = Enum.Font.GothamBold; minBtn.AutoButtonColor = false; minBtn.Parent = top; corner(minBtn, 8)
+    local closeBtn = Instance.new("TextButton"); closeBtn.Size = UDim2.new(0, 32, 0, 32); closeBtn.Position = UDim2.new(1, -40, 0, 10); closeBtn.BackgroundColor3 = Theme.Red; closeBtn.Text = "×"; closeBtn.TextColor3 = Color3.new(1, 1, 1); closeBtn.TextSize = 20; closeBtn.Font = Enum.Font.GothamBold; closeBtn.AutoButtonColor = false; closeBtn.Parent = top; corner(closeBtn, 8)
+
+    local tabBar = Instance.new("Frame"); tabBar.Size = UDim2.new(1, -24, 0, 40); tabBar.Position = UDim2.new(0, 12, 0, 62); tabBar.BackgroundColor3 = Theme.Panel; tabBar.BorderSizePixel = 0; tabBar.Parent = main; corner(tabBar, 10)
+    local tl = Instance.new("UIListLayout"); tl.FillDirection = Enum.FillDirection.Horizontal; tl.Padding = UDim.new(0, 3); tl.SortOrder = Enum.SortOrder.LayoutOrder; tl.Parent = tabBar
+    local tp = Instance.new("UIPadding"); tp.PaddingLeft = UDim.new(0, 4); tp.PaddingTop = UDim.new(0, 4); tp.PaddingBottom = UDim.new(0, 4); tp.PaddingRight = UDim.new(0, 4); tp.Parent = tabBar
+
+    local content = Instance.new("Frame"); content.Size = UDim2.new(1, -24, 1, -196); content.Position = UDim2.new(0, 12, 0, 110); content.BackgroundTransparency = 1; content.Parent = main
+
+    local sb = Instance.new("Frame"); sb.Size = UDim2.new(1, -24, 0, 74); sb.Position = UDim2.new(0, 12, 1, -86); sb.BackgroundColor3 = Theme.Panel; sb.BorderSizePixel = 0; sb.Parent = main; corner(sb, 10)
+
+    local dot = Instance.new("Frame"); dot.Size = UDim2.new(0, 10, 0, 10); dot.Position = UDim2.new(0, 14, 0, 14); dot.BackgroundColor3 = Theme.Sub; dot.BorderSizePixel = 0; dot.Parent = sb; corner(dot, 5)
+    local stat = Instance.new("TextLabel"); stat.Size = UDim2.new(1, -80, 0, 16); stat.Position = UDim2.new(0, 32, 0, 10); stat.BackgroundTransparency = 1; stat.Text = "Idle"; stat.TextColor3 = Theme.Text; stat.TextSize = 12; stat.Font = Enum.Font.GothamBold; stat.TextXAlignment = Enum.TextXAlignment.Left; stat.Parent = sb
+    local subStat = Instance.new("TextLabel"); subStat.Size = UDim2.new(1, -80, 0, 14); subStat.Position = UDim2.new(0, 32, 0, 26); subStat.BackgroundTransparency = 1; subStat.Text = ""; subStat.TextColor3 = Theme.Sub; subStat.TextSize = 10; subStat.Font = Enum.Font.GothamMedium; subStat.TextXAlignment = Enum.TextXAlignment.Left; subStat.Parent = sb
+
+    local sF = Instance.new("Frame"); sF.Size = UDim2.new(1, -28, 0, 22); sF.Position = UDim2.new(0, 14, 0, 44); sF.BackgroundTransparency = 1; sF.Parent = sb
+    local sl = Instance.new("UIListLayout"); sl.FillDirection = Enum.FillDirection.Horizontal; sl.Padding = UDim.new(0, 12); sl.Parent = sF
+    local function sLabel(n) local l = Instance.new("TextLabel"); l.Name = n; l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.new(0, 0, 1, 0); l.BackgroundTransparency = 1; l.Text = n..": 0"; l.TextColor3 = Theme.Sub; l.TextSize = 10; l.Font = Enum.Font.GothamMedium; l.Parent = sF end
+    sLabel("Made"); sLabel("Sold"); sLabel("Runs"); sLabel("Failed"); sLabel("Uptime"); sLabel("FPS")
+
+    local function createTab(name, order)
+        local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 0, 1, 0); b.AutomaticSize = Enum.AutomaticSize.X; b.BackgroundColor3 = Theme.Bg; b.Text = name; b.TextColor3 = Theme.Sub; b.TextSize = 11; b.Font = Enum.Font.GothamSemibold; b.AutoButtonColor = false; b.LayoutOrder = order; b.Parent = tabBar; corner(b, 7)
+        local p = Instance.new("UIPadding"); p.PaddingLeft = UDim.new(0, 12); p.PaddingRight = UDim.new(0, 12); p.Parent = b
+        local pg = Instance.new("ScrollingFrame"); pg.Size = UDim2.new(1, 0, 1, 0); pg.BackgroundTransparency = 1; pg.BorderSizePixel = 0; pg.ScrollBarThickness = 3; pg.ScrollBarImageColor3 = Theme.Accent; pg.CanvasSize = UDim2.new(0, 0, 0, 0); pg.AutomaticCanvasSize = Enum.AutomaticSize.Y; pg.Visible = false; pg.Parent = content
+        local lay = Instance.new("UIListLayout"); lay.Padding = UDim.new(0, 6); lay.SortOrder = Enum.SortOrder.LayoutOrder; lay.Parent = pg
+        local tab = { btn = b, page = pg, built = false, buildFn = nil }
+        table.insert(State.Tabs, tab)
+        b.MouseButton1Click:Connect(function()
+            for _, t in ipairs(State.Tabs) do t.page.Visible = false; tween(t.btn, { BackgroundColor3 = Theme.Bg, TextColor3 = Theme.Sub }, 0.15) end
+            pg.Visible = true; tween(b, { BackgroundColor3 = Theme.Accent, TextColor3 = Color3.new(1, 1, 1) }, 0.15)
+            State.CurrentTab = tab
+            if not tab.built and tab.buildFn then tab.built = true; tab.buildFn(pg) end
+        end)
+        return tab
+    end
+
+    local function Card(p, h) local f = Instance.new("Frame"); f.Size = UDim2.new(1, 0, 0, h or 40); f.BackgroundColor3 = Theme.Panel; f.BorderSizePixel = 0; f.Parent = p; corner(f, 10); return f end
+    local function Label(p, txt, sz, col, x, y) local l = Instance.new("TextLabel"); l.Size = UDim2.new(1, -24, 0, sz or 16); l.Position = UDim2.new(0, x or 12, 0, y or 0); l.BackgroundTransparency = 1; l.Text = txt; l.TextColor3 = col or Theme.Text; l.TextSize = sz or 13; l.Font = Enum.Font.GothamMedium; l.TextXAlignment = Enum.TextXAlignment.Left; l.Parent = p; return l end
+
+    local function Toggle(p, txt, def, cb)
+        local c = Card(p, 46)
+        local l = Label(c, txt, 13, Theme.Text, 14, 14); l.Size = UDim2.new(1, -80, 0, 18)
+        local b = Instance.new("TextButton"); b.Size = UDim2.new(0, 46, 0, 24); b.Position = UDim2.new(1, -60, 0.5, -12); b.BackgroundColor3 = def and Theme.Green or Theme.Panel2; b.Text = ""; b.AutoButtonColor = false; b.Parent = c; corner(b, 12)
+        local k = Instance.new("Frame"); k.Size = UDim2.new(0, 18, 0, 18); k.Position = def and UDim2.new(1, -20, 0.5, -9) or UDim2.new(0, 2, 0.5, -9); k.BackgroundColor3 = Color3.new(1, 1, 1); k.Parent = b; corner(k, 9)
+        local s = def
+        b.MouseButton1Click:Connect(function()
+            s = not s; tween(b, { BackgroundColor3 = s and Theme.Green or Theme.Panel2 }, 0.15)
+            tween(k, { Position = s and UDim2.new(1, -20, 0.5, -9) or UDim2.new(0, 2, 0.5, -9) }, 0.15)
+            if cb then cb(s) end
+        end)
+    end
+
+    local function Button(p, txt, col, cb)
+        local b = Instance.new("TextButton"); b.Size = UDim2.new(1, 0, 0, 46); b.BackgroundColor3 = col or Theme.Accent; b.Text = txt; b.TextColor3 = Color3.new(1, 1, 1); b.TextSize = 13; b.Font = Enum.Font.GothamBold; b.AutoButtonColor = false; b.Parent = p; corner(b, 10)
+        local o = col or Theme.Accent
+        b.MouseEnter:Connect(function() tween(b, { BackgroundColor3 = o:Lerp(Color3.new(1, 1, 1), 0.15) }, 0.15) end)
+        b.MouseLeave:Connect(function() tween(b, { BackgroundColor3 = o }, 0.15) end)
+        b.MouseButton1Click:Connect(cb)
+    end
+
+    local function Slider(p, txt, mn, mx, def, cb)
+        local c = Card(p, 68)
+        local l = Label(c, txt..": "..def, 12, Theme.Text, 12, 10); l.Size = UDim2.new(1, -24, 0, 18)
+        local bar = Instance.new("Frame"); bar.Size = UDim2.new(1, -24, 0, 10); bar.Position = UDim2.new(0, 12, 0, 40); bar.BackgroundColor3 = Theme.Panel2; bar.BorderSizePixel = 0; bar.Parent = c; corner(bar, 5)
+        local fill = Instance.new("Frame"); fill.Size = UDim2.new((def - mn) / (mx - mn), 0, 1, 0); fill.BackgroundColor3 = Theme.Accent; fill.BorderSizePixel = 0; fill.Parent = bar; corner(fill, 5)
+        local cl = Instance.new("TextButton"); cl.Size = UDim2.new(1, 0, 1, 0); cl.BackgroundTransparency = 1; cl.Text = ""; cl.Parent = bar
+        cl.MouseButton1Click:Connect(function()
+            local m = UIS:GetMouseLocation()
+            local rel = math.clamp((m.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
+            local v = math.floor(mn + (mx - mn) * rel)
+            fill.Size = UDim2.new(rel, 0, 1, 0); l.Text = txt..": "..v
+            if cb then cb(v) end
+        end)
+    end
+
+    local function LogView(p)
+        local c = Card(p, 340)
+        local s = Instance.new("ScrollingFrame"); s.Size = UDim2.new(1, -16, 1, -16); s.Position = UDim2.new(0, 8, 0, 8); s.BackgroundTransparency = 1; s.BorderSizePixel = 0; s.ScrollBarThickness = 3; s.ScrollBarImageColor3 = Theme.Accent; s.CanvasSize = UDim2.new(0, 0, 0, 0); s.AutomaticCanvasSize = Enum.AutomaticSize.Y; s.Parent = c
+        local lay = Instance.new("UIListLayout"); lay.Padding = UDim.new(0, 3); lay.SortOrder = Enum.SortOrder.LayoutOrder; lay.Parent = s
+        task.spawn(function()
+            local last = -1
+            while c.Parent do
+                if #State.Logs ~= last then
+                    last = #State.Logs
+                    for _, x in ipairs(s:GetChildren()) do if x:IsA("TextLabel") then x:Destroy() end end
+                    for i = 1, math.min(#State.Logs, 25) do
+                        local e = State.Logs[i]
+                        local t = Instance.new("TextLabel"); t.Size = UDim2.new(1, 0, 0, 14); t.BackgroundTransparency = 1; t.Text = e.text
+                        t.TextColor3 = e.kind == "error" and Theme.Red or e.kind == "warn" and Theme.Gold or e.kind == "success" and Theme.Green or Theme.Sub
+                        t.TextSize = 10; t.Font = Enum.Font.Code; t.TextXAlignment = Enum.TextXAlignment.Left; t.Parent = s
+                    end
+                end
+                task.wait(0.5)
+            end
+        end)
+    end
+
+    local tFarm = createTab("Farm", 1)
+    tFarm.buildFn = function(p)
+        Button(p, "▶  START FARM", Theme.Green, startFarm)
+        Button(p, "⏹  STOP FARM", Theme.Red, stopFarm)
+        Toggle(p, "Auto Sell", Config.AutoSell, function(v) Config.AutoSell = v end)
+        Toggle(p, "Auto Recover", Config.AutoRecover, function(v) Config.AutoRecover = v end)
+        Toggle(p, "Auto Retry", Config.AutoRetry, function(v) Config.AutoRetry = v end)
+        Toggle(p, "Teleport Mode", Config.UseTeleport, function(v) Config.UseTeleport = v end)
+        Slider(p, "Batch Size", 1, 20, Config.Batch, function(v) Config.Batch = v end)
+        Slider(p, "Delay x0.1s", 1, 30, math.floor(Config.Delay * 10), function(v) Config.Delay = v / 10 end)
+    end
+
+    local tAim = createTab("Aim", 2)
+    tAim.buildFn = function(p)
+        Label(p, "AIMBOT", 11, Theme.Accent, 4, 2)
+        Toggle(p, "Aimbot Enabled", AimConfig.Aimbot.Enabled, function(v) AimConfig.Aimbot.Enabled = v end)
+        Toggle(p, "Aimbot Auto Fire", AimConfig.Aimbot.AutoFire, function(v) AimConfig.Aimbot.AutoFire = v end)
+        Toggle(p, "Team Check", AimConfig.Aimbot.TeamCheck, function(v) AimConfig.Aimbot.TeamCheck = v end)
+        Toggle(p, "Wall Check", AimConfig.Aimbot.WallCheck, function(v) AimConfig.Aimbot.WallCheck = v end)
+        Slider(p, "Aimbot FOV", 50, 400, AimConfig.Aimbot.FOV, function(v) AimConfig.Aimbot.FOV = v end)
+        Slider(p, "Smooth x0.01", 0, 90, math.floor(AimConfig.Aimbot.Smooth * 100), function(v) AimConfig.Aimbot.Smooth = v / 100 end)
+        Slider(p, "Predict x0.01s", 0, 50, math.floor(AimConfig.Aimbot.Predict * 100), function(v) AimConfig.Aimbot.Predict = v / 100 end)
+        Label(p, "SILENT AIM", 11, Theme.Gold, 4, 2)
+        Toggle(p, "Silent Aim", AimConfig.Silent.Enabled, function(v) AimConfig.Silent.Enabled = v end)
+        Slider(p, "Silent FOV", 50, 500, AimConfig.Silent.FOV, function(v) AimConfig.Silent.FOV = v end)
+        Label(p, "AUTO AIM", 11, Theme.Red, 4, 2)
+        Toggle(p, "Auto Aim", AimConfig.Auto.Enabled, function(v) AimConfig.Auto.Enabled = v end)
+        Toggle(p, "Auto Aim Auto Fire", AimConfig.Auto.AutoFire, function(v) AimConfig.Auto.AutoFire = v end)
+        Slider(p, "Auto FOV", 50, 600, AimConfig.Auto.FOV, function(v) AimConfig.Auto.FOV = v end)
+    end
+
+    local tTP = createTab("TP", 3)
+    tTP.buildFn = function(p)
+        Button(p, "+ Add Waypoint", Theme.Panel3, function() tpAddWaypoint() end)
+        Button(p, "▶  Run Sequence", Theme.Green, tpRunSequence)
+        Button(p, "⏹  Stop Sequence", Theme.Red, function() TPConfig.Running = false end)
+        Button(p, "🗑  Clear Waypoints", Theme.Panel3, function() TPConfig.Waypoints = {}; log("Waypoints cleared", "warn") end)
+        Toggle(p, "Loop Sequence", TPConfig.Loop, function(v) TPConfig.Loop = v end)
+        Slider(p, "TP Delay x0.1s", 1, 50, math.floor(TPConfig.Delay * 10), function(v) TPConfig.Delay = v / 10 end)
+        Label(p, "MODE", 11, Theme.Sub, 4, 4)
+        Button(p, "Instant", Theme.Accent, function() TPConfig.Mode = "Instant"; log("TP: Instant") end)
+        Button(p, "Tween", Theme.Accent, function() TPConfig.Mode = "Tween"; log("TP: Tween") end)
+        Button(p, "MoveTo", Theme.Accent, function() TPConfig.Mode = "MoveTo"; log("TP: MoveTo") end)
+    end
+
+    local tStats = createTab("Stats", 4)
+    tStats.buildFn = function(p)
+        local c = Card(p, 200)
+        Label(c, "RINGKASAN", 11, Theme.Sub, 14, 12)
+        local items = { "Total Made", "Total Sold", "Success Runs", "Failed Runs", "Uptime" }
+        for i, n in ipairs(items) do
+            local l = Instance.new("TextLabel"); l.Name = n; l.Size = UDim2.new(1, -28, 0, 20); l.Position = UDim2.new(0, 14, 0, 34 + (i - 1) * 28); l.BackgroundTransparency = 1; l.Text = n..": 0"; l.TextColor3 = Theme.Text; l.TextSize = 12; l.Font = Enum.Font.GothamMedium; l.TextXAlignment = Enum.TextXAlignment.Left; l.Parent = c
+        end
+        local c2 = Card(p, 70); Label(c2, "AKSI", 11, Theme.Sub, 14, 10)
+        local b = Instance.new("TextButton"); b.Size = UDim2.new(1, -28, 0, 32); b.Position = UDim2.new(0, 14, 0, 30); b.BackgroundColor3 = Theme.Panel3; b.Text = "Reset Stats"; b.TextColor3 = Theme.Text; b.TextSize = 12; b.Font = Enum.Font.GothamBold; b.AutoButtonColor = false; b.Parent = c2; corner(b, 8); b.MouseButton1Click:Connect(resetStats)
+        task.spawn(function()
+            while c.Parent do
+                for _, x in ipairs(c:GetChildren()) do
+                    if x:IsA("TextLabel") then
+                        local n = x.Name
+                        if n == "Total Made" then x.Text = "Total Made: "..State.TotalMade
+                        elseif n == "Total Sold" then x.Text = "Total Sold: "..State.TotalSold
+                        elseif n == "Success Runs" then x.Text = "Success Runs: "..State.SuccessRuns
+                        elseif n == "Failed Runs" then x.Text = "Failed Runs: "..State.FailedRuns
+                        elseif n == "Uptime" then
+                            local e = State.StartTime > 0 and (os.time() - State.StartTime) or 0
+                            x.Text = string.format("Uptime: %02d:%02d:%02d", math.floor(e/3600), math.floor((e%3600)/60), e%60)
+                        end
+                    end
+                end
+                task.wait(0.5)
+            end
+        end)
+    end
+
+    local tCfg = createTab("Cfg", 5)
+    tCfg.buildFn = function(p)
+        Toggle(p, "Show Console", Config.ShowConsole, function(v) Config.ShowConsole = v end)
+        Button(p, "Test House", Theme.Panel3, function() local h = getHouse(); log("House: "..tostring(h and h.Name or "NONE"), h and "success" or "error") end)
+        Button(p, "Test Pot", Theme.Panel3, function() local x = findPot(); log("Pot: "..tostring(x and x.Name or "NONE"), x and "success" or "error") end)
+        Button(p, "Test Safe", Theme.Panel3, function() log("Safe: "..tostring(isSafe()), isSafe() and "success" or "error") end)
+        Button(p, "Test Silent Aim", Theme.Panel3, function() if silentAimReady then log("Silent ready", "success") else log("Silent NOT ready", "warn") end end)
+        Button(p, "Clear Logs", Theme.Panel3, function() State.Logs = {}; log("Logs cleared") end)
+    end
+
+    local tLog = createTab("Log", 6)
+    tLog.buildFn = function(p) LogView(p) end
+
+    local tInfo = createTab("Info", 7)
+    tInfo.buildFn = function(p)
+        local c = Card(p, 340)
+        local l = Instance.new("TextLabel"); l.Size = UDim2.new(1, -28, 1, -28); l.Position = UDim2.new(0, 14, 0, 14); l.BackgroundTransparency = 1
+        l.Text = "SOUTH BRONX v4.0\n\nFITUR:\n- Farm marshmallow\n- Aimbot (camera)\n- Silent Aim (hookmeta)\n- Auto Aim + Auto Fire\n- TP Waypoint\n\nAIM:\n- Hold Q = aimbot\n- Auto mode = selalu lock\n\nTP:\n- Add waypoint dari posisi skrg\n- Mode: Instant/Tween/MoveTo\n\nChat: ;farm ;stop ;status ;reset ;tpadd ;tprun\n\nGunakan hanya untuk belajar."
+        l.TextColor3 = Theme.Text; l.TextSize = 11; l.Font = Enum.Font.GothamMedium; l.TextWrapped = true; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.Parent = c
+    end
+
+    local function selectTab(t)
+        for _, x in ipairs(State.Tabs) do x.page.Visible = false; tween(x.btn, { BackgroundColor3 = Theme.Bg, TextColor3 = Theme.Sub }, 0.15) end
+        t.page.Visible = true; tween(t.btn, { BackgroundColor3 = Theme.Accent, TextColor3 = Color3.new(1, 1, 1) }, 0.15)
+        State.CurrentTab = t
+        if not t.built and t.buildFn then t.built = true; t.buildFn(t.page) end
+    end
+    selectTab(tFarm)
+
+    closeBtn.MouseButton1Click:Connect(function()
+        if State.Running then stopFarm() end
+        TPConfig.Running = false
+        gui:Destroy()
+        if State.Overlay then State.Overlay:Destroy() end
+        if State.TargetHL then State.TargetHL:Destroy() end
+    end)
+
+    minBtn.MouseButton1Click:Connect(function()
+        State.Minimized = not State.Minimized
+        local ts = State.Minimized and UDim2.new(0, 500, 0, 55) or UDim2.new(0, 500, 0, 580)
+        tween(main, { Size = ts }, 0.2)
+        minBtn.Text = State.Minimized and "+" or "−"
+        tabBar.Visible, content.Visible, sb.Visible = not State.Minimized, not State.Minimized, not State.Minimized
+    end)
+
+    local ds, sp
+    top.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then State.Dragging = true; ds = i.Position; sp = main.Position end end)
+    UIS.InputChanged:Connect(function(i) if State.Dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then local d = i.Position - ds; main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X,

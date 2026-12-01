@@ -1,0 +1,182 @@
+local function findAimTarget(fov, teamCheck, wallCheck, partName, predict)
+    local center = Camera.ViewportSize / 2
+    local best, bestDist = nil, math.huge
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p == LP then continue end
+        if teamCheck and p.Team and LP.Team and p.Team == LP.Team then continue end
+        local char = p.Character
+        if not char then continue end
+        local part = char:FindFirstChild(partName)
+        if not part then continue end
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hum or hum.Health <= 0 then continue end
+        local pos = part.Position
+        if predict and predict > 0 then
+            local vel = part.AssemblyLinearVelocity or part.Velocity
+            if vel then pos = pos + vel * predict end
+        end
+        local sp, onScreen = Camera:WorldToViewportPoint(pos)
+        if not onScreen then continue end
+        local dist = (Vector2.new(sp.X, sp.Y) - center).Magnitude
+        if dist > fov or dist >= bestDist then continue end
+        if wallCheck then
+            local ray = Ray.new(Camera.CFrame.Position, pos - Camera.CFrame.Position)
+            local hit = workspace:FindPartOnRay(ray, LP.Character, false, true)
+            if hit and not hit:IsDescendantOf(char) then continue end
+        end
+        best = { part = part, position = pos, player = p, dist = dist }
+        bestDist = dist
+    end
+    return best
+end
+
+local lastClick = 0
+local function tryClick()
+    if os.clock() - lastClick < 0.1 then return end
+    lastClick = os.clock()
+    if typeof(mouse1click) == "function" then mouse1click()
+    elseif typeof(mouse1press) == "function" then mouse1press(); task.wait(0.03); mouse1release() end
+end
+
+local function updateAimbot()
+    if not AimConfig.Aimbot.Enabled then return end
+    local active = AimConfig.Aimbot.Mode == "Toggle" and State.AimbotToggled
+        or AimConfig.Aimbot.Mode == "Always"
+        or State.AimbotHolding
+    if not active then return end
+    local t = findAimTarget(AimConfig.Aimbot.FOV, AimConfig.Aimbot.TeamCheck, AimConfig.Aimbot.WallCheck, AimConfig.Aimbot.Part, AimConfig.Aimbot.Predict)
+    if not t then return end
+    local camPos = Camera.CFrame.Position
+    local targetCF = CFrame.lookAt(camPos, t.position)
+    Camera.CFrame = Camera.CFrame:Lerp(targetCF, 1 - AimConfig.Aimbot.Smooth)
+    if AimConfig.Aimbot.AutoFire then tryClick() end
+end
+
+local function updateAutoAim()
+    if not AimConfig.Auto.Enabled then return end
+    local t = findAimTarget(AimConfig.Auto.FOV, AimConfig.Auto.TeamCheck, false, AimConfig.Auto.Part, 0)
+    if not t then return end
+    local camPos = Camera.CFrame.Position
+    local targetCF = CFrame.lookAt(camPos, t.position)
+    Camera.CFrame = Camera.CFrame:Lerp(targetCF, 0.7)
+    if AimConfig.Auto.AutoFire then tryClick() end
+end
+
+local silentAimReady = false
+local function initSilentAim()
+    if typeof(hookmetamethod) ~= "function" or typeof(checkcaller) ~= "function" then
+        log("SilentAim: butuh executor dengan hookmetamethod", "warn")
+        return false
+    end
+    local oldNamecall
+    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+        local method = getnamecallmethod()
+        if not checkcaller() and AimConfig.Silent.Enabled and method == "FireServer" then
+            local rn = ""
+            pcall(function() rn = (self.Name or ""):lower() end)
+            if rn:find("fire") or rn:find("hit") or rn:find("shoot") or rn:find("damage") or rn:find("attack") then
+                local t = findAimTarget(AimConfig.Silent.FOV, AimConfig.Silent.TeamCheck, false, AimConfig.Silent.Part, 0)
+                if t then
+                    local args = {...}
+                    for i = 1, #args do
+                        if typeof(args[i]) == "CFrame" then args[i] = CFrame.new(t.position)
+                        elseif typeof(args[i]) == "Vector3" then args[i] = t.position end
+                    end
+                    return oldNamecall(self, unpack(args))
+                end
+            end
+        end
+        return oldNamecall(self, ...)
+    end)
+    silentAimReady = true
+    log("SilentAim ready", "success")
+    return true
+end
+
+local function tpGoTo(pos, mode)
+    local char = LP.Character
+    if not char then return false end
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if not hrp or not hum or hum.Health <= 0 then return false end
+    if mode == "Instant" then hrp.CFrame = CFrame.new(pos)
+    elseif mode == "Tween" then
+        local tw = TweenService:Create(hrp, TweenInfo.new(0.5), { CFrame = CFrame.new(pos) })
+        tw:Play(); tw.Completed:Wait()
+    elseif mode == "MoveTo" then hum:MoveTo(pos); hum.MoveToFinished:Wait() end
+    return true
+end
+
+local function tpAddWaypoint(name)
+    local char = LP.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then log("Karakter tidak ada", "error"); return end
+    table.insert(TPConfig.Waypoints, { name = name or ("WP"..#TPConfig.Waypoints + 1), position = char.HumanoidRootPart.Position })
+    log("Waypoint: "..(name or #TPConfig.Waypoints), "success")
+end
+
+local function tpRunSequence()
+    if #TPConfig.Waypoints == 0 then log("Belum ada waypoint", "warn"); return end
+    if TPConfig.Running then return end
+    TPConfig.Running = true
+    log("TP sequence started", "success")
+    repeat
+        for i, wp in ipairs(TPConfig.Waypoints) do
+            if not TPConfig.Running then break end
+            TPConfig.Idx = i
+            tpGoTo(wp.position, TPConfig.Mode)
+            task.wait(TPConfig.Delay)
+        end
+        if not TPConfig.Loop then break end
+    until not TPConfig.Running
+    TPConfig.Running = false
+    log("TP sequence ended", "warn")
+end
+
+local function corner(o, r) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r or 8); c.Parent = o; return c end
+local function stroke(o, col, th) local s = Instance.new("UIStroke"); s.Color = col or Theme.Border; s.Thickness = th or 1; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = o; return s end
+local function gradient(o, c1, c2, r) local g = Instance.new("UIGradient"); g.Color = ColorSequence.new(c1, c2); g.Rotation = r or 0; g.Parent = o; return g end
+local function tween(o, p, t) local i = TweenInfo.new(t or 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out); local tw = TweenService:Create(o, i, p); tw:Play(); return tw end
+
+local function buildOverlay()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "SB_Overlay"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true
+    gui.DisplayOrder = 998; gui.Active = false; gui.Parent = PlayerGui
+    State.Overlay = gui
+    local fov = Instance.new("Frame")
+    fov.Size = UDim2.new(0, 300, 0, 300); fov.Position = UDim2.new(0.5, -150, 0.5, -150)
+    fov.BackgroundTransparency = 1; fov.BorderSizePixel = 0; fov.Visible = false; fov.Active = false
+    fov.Parent = gui; corner(fov, 150)
+    local fs = Instance.new("UIStroke"); fs.Thickness = 1.5; fs.Color = Theme.Accent; fs.Transparency = 0.4; fs.Parent = fov
+    State.FOV = fov; State.FOVStroke = fs
+    local hl = Instance.new("Highlight")
+    hl.FillColor = Theme.Red; hl.OutlineColor = Theme.Red; hl.FillTransparency = 0.5
+    hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop; hl.Enabled = false; hl.Parent = workspace
+    State.TargetHL = hl
+end
+
+local function updateFOVDisplay()
+    local fov = State.FOV
+    if not fov then return end
+    local active = AimConfig.Aimbot.Enabled or AimConfig.Auto.Enabled or AimConfig.Silent.Enabled
+    fov.Visible = active
+    if not active then State.TargetHL.Enabled = false; return end
+    local r, color, target
+    if AimConfig.Auto.Enabled then
+        r = AimConfig.Auto.FOV; color = Theme.Red
+        target = findAimTarget(AimConfig.Auto.FOV, AimConfig.Auto.TeamCheck, false, AimConfig.Auto.Part, 0)
+    elseif AimConfig.Aimbot.Enabled then
+        r = AimConfig.Aimbot.FOV; color = Theme.Accent
+        target = findAimTarget(AimConfig.Aimbot.FOV, AimConfig.Aimbot.TeamCheck, AimConfig.Aimbot.WallCheck, AimConfig.Aimbot.Part, AimConfig.Aimbot.Predict)
+    else
+        r = AimConfig.Silent.FOV; color = Theme.Gold
+    end
+    fov.Size = UDim2.new(0, r * 2, 0, r * 2)
+    fov.Position = UDim2.new(0.5, -r, 0.5, -r)
+    local c = fov:FindFirstChildOfClass("UICorner")
+    if c then c.CornerRadius = UDim.new(0, r) end
+    State.FOVStroke.Color = color
+    if target then
+        State.TargetHL.Adornee = target.part.Parent
+        State.TargetHL.Enabled = true
+    else State.TargetHL.Enabled = false end
+end
